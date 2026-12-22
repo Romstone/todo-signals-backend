@@ -9,7 +9,7 @@ namespace TodoSignals_Backend.Repositories
 {
     public class AuthRepository(UserManager<UserModel> userManager, SignInManager<UserModel> signInManager, IConfiguration config) : IAuthRepository
     {
-        public async Task<string?> SignUp(SignUpModel signUpModel)
+        public async Task<SignUpResult> SignUp(SignUpModel signUpModel)
         {
             UserModel user = new()
             {
@@ -19,9 +19,12 @@ namespace TodoSignals_Backend.Repositories
             };
 
             var result = await userManager.CreateAsync(user, signUpModel.Password);
-            if (!result.Succeeded) return string.Empty;
+            if (!result.Succeeded) return SignUpResult.Failure(result.Errors);
 
-            return await Login(new LoginModel() { Email = signUpModel.Email, Password = signUpModel.Password });
+            var token = await Login(new LoginModel() { Email = signUpModel.Email, Password = signUpModel.Password });
+            return token != null
+                ? SignUpResult.Success(token)
+                : SignUpResult.Failure([new IdentityError { Code = "LoginFailed", Description = "The account was created, but signing in failed. Please log in." }]);
         }
 
         public async Task<string?> Login(LoginModel loginModel)
