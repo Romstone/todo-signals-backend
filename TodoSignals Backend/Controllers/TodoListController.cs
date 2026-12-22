@@ -35,7 +35,8 @@ namespace TodoSignals_Backend.Controllers
         [HttpPost("todo")]
         public async Task<IActionResult> AddTodo([FromBody] AddTodoTaskModel addTodoTask)
         {
-            var res = await todoListRepository.AddTodoAsync(addTodoTask);
+            var email = User.Identity?.Name;
+            var res = await todoListRepository.AddTodoAsync(email!, addTodoTask);
             if (!res)
                 return NotFound();
 
@@ -45,7 +46,8 @@ namespace TodoSignals_Backend.Controllers
         [HttpPatch("todo/{id}")]
         public async Task<IActionResult> UpdateTodo([FromRoute] int id, [FromBody] AddTodoTaskModel addTodoTask)
         {
-            var res = await todoListRepository.UpdateTodoAsync(id, addTodoTask);
+            var email = User.Identity?.Name;
+            var res = await todoListRepository.UpdateTodoAsync(email!, id, addTodoTask);
             if (!res)
                 return NotFound();
 
@@ -55,7 +57,8 @@ namespace TodoSignals_Backend.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteTodoList([FromRoute] int id)
         {
-            var res = await todoListRepository.DeleteTodoListAsync(id);
+            var email = User.Identity?.Name;
+            var res = await todoListRepository.DeleteTodoListAsync(email!, id);
             if (!res)
                 return NotFound();
 
