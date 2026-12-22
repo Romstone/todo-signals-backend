@@ -15,9 +15,6 @@ namespace TodoSignals_Backend.Controllers
         {
             var email = User.Identity?.Name;
             var res = await todoListRepository.GetTodoListsAsync(email!);
-            if (res.Count == 0) 
-                return NotFound();
-
             return Ok(res);
         }
 
