@@ -14,8 +14,8 @@ namespace TodoSignals_Backend.Models
 
         public int FontSize { get; set; } = ListAppearance.DefaultFontSize;
 
-        public int? X { get; set; }
-        public int? Y { get; set; }
+        public int X { get; set; }
+        public int Y { get; set; }
         public int ZIndex { get; set; }
 
         public ICollection<TodoTaskModel> TodoTasks { get; set; } = [];

@@ -184,10 +184,10 @@ namespace TodoSignals_Backend.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(450)");
 
-                    b.Property<int?>("X")
+                    b.Property<int>("X")
                         .HasColumnType("int");
 
-                    b.Property<int?>("Y")
+                    b.Property<int>("Y")
                         .HasColumnType("int");
 
                     b.Property<int>("ZIndex")
