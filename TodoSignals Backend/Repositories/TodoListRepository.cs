@@ -27,6 +27,8 @@ namespace TodoSignals_Backend.Repositories
             {
                 Name = addTodoList.Name,
                 UserId = userId,
+                X = addTodoList.X,
+                Y = addTodoList.Y,
                 ZIndex = highestZIndex + 1
             };
 
