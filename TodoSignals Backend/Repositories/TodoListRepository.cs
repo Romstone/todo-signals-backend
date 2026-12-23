@@ -8,38 +8,52 @@ namespace TodoSignals_Backend.Repositories
     {
         public async Task<List<TodoListResponse>> GetTodoListsAsync(string userId)
         {
-            List<TodoListModel> todoLists = await context.TodoLists.Where(tl => tl.UserId == userId).Include(tl => tl.TodoTasks).ToListAsync();
-            List<TodoListResponse> res = new();
-            foreach (var tl in todoLists)
-            {
-                res.Add(new()
-                {
-                    Id = tl.Id,
-                    Name = tl.Name,
-                    Todos = NormalizeTodoTasks(tl.TodoTasks),
-                });
-            }
+            var todoLists = await context.TodoLists
+                .Where(tl => tl.UserId == userId)
+                .Include(tl => tl.TodoTasks)
+                .OrderBy(tl => tl.Id)
+                .ToListAsync();
 
-            return res;
+            return todoLists.Select(ToResponse).ToList();
         }
 
         public async Task<TodoListResponse> AddTodoListAsync(string userId, AddTodoListModel addTodoList)
         {
+            var highestZIndex = await context.TodoLists
+                .Where(tl => tl.UserId == userId)
+                .MaxAsync(tl => (int?)tl.ZIndex) ?? 0;
+
             var todoList = new TodoListModel
             {
                 Name = addTodoList.Name,
-                UserId = userId
+                UserId = userId,
+                ZIndex = highestZIndex + 1
             };
 
             context.TodoLists.Add(todoList);
             await context.SaveChangesAsync();
 
-            return new TodoListResponse
-            {
-                Id = todoList.Id,
-                Name = todoList.Name,
-                Todos = []
-            };
+            return ToResponse(todoList);
+        }
+
+        public async Task<TodoListResponse?> UpdateTodoListAsync(string userId, int id, UpdateTodoListModel update)
+        {
+            var todoList = await context.TodoLists
+                .Include(tl => tl.TodoTasks)
+                .FirstOrDefaultAsync(tl => tl.Id == id && tl.UserId == userId);
+            if (todoList == null) return null;
+
+            if (update.Name != null) todoList.Name = update.Name;
+            if (update.BackgroundColor != null)
+                todoList.BackgroundColor = ListAppearance.BackgroundColors
+                    .First(color => color.Equals(update.BackgroundColor, StringComparison.OrdinalIgnoreCase));
+            if (update.FontSize is int fontSize) todoList.FontSize = fontSize;
+            if (update.X is int x) todoList.X = x;
+            if (update.Y is int y) todoList.Y = y;
+            if (update.ZIndex is int zIndex) todoList.ZIndex = zIndex;
+
+            await context.SaveChangesAsync();
+            return ToResponse(todoList);
         }
 
         public async Task<TodoTaskResponse?> AddTodoAsync(string userId, AddTodoTaskModel addTodoTask)
@@ -59,23 +73,19 @@ namespace TodoSignals_Backend.Repositories
             context.TodoTasks.Add(todo);
             await context.SaveChangesAsync();
 
-            return new TodoTaskResponse
-            {
-                Id = todo.Id,
-                Todo = todo.Todo,
-                IsCompleted = todo.IsCompleted
-            };
+            return ToResponse(todo);
         }
 
-        public async Task<bool> UpdateTodoAsync(string userId, int id, AddTodoTaskModel addTodoTask)
+        public async Task<TodoTaskResponse?> UpdateTodoAsync(string userId, int id, UpdateTodoModel update)
         {
             var todo = await context.TodoTasks.FirstOrDefaultAsync(t => t.Id == id && t.TodoList.UserId == userId);
-            if (todo == null) return false;
+            if (todo == null) return null;
 
-            todo.Todo = addTodoTask.Todo;
-            todo.IsCompleted = addTodoTask.IsCompleted;
+            if (update.Todo != null) todo.Todo = update.Todo;
+            if (update.IsCompleted is bool isCompleted) todo.IsCompleted = isCompleted;
+
             await context.SaveChangesAsync();
-            return true;
+            return ToResponse(todo);
         }
 
         public async Task<bool> DeleteTodoListAsync(string userId, int id)
@@ -99,20 +109,23 @@ namespace TodoSignals_Backend.Repositories
             return true;
         }
 
-        private static List<TodoTaskResponse> NormalizeTodoTasks(ICollection<TodoTaskModel> todos)
+        private static TodoListResponse ToResponse(TodoListModel todoList) => new()
         {
-            List<TodoTaskResponse> res = new();
-            foreach(var todo in todos)
-            {
-                res.Add(new()
-                {
-                    Id = todo.Id,
-                    Todo = todo.Todo,
-                    IsCompleted = todo.IsCompleted
-                });
-            }
+            Id = todoList.Id,
+            Name = todoList.Name,
+            BackgroundColor = todoList.BackgroundColor,
+            FontSize = todoList.FontSize,
+            X = todoList.X,
+            Y = todoList.Y,
+            ZIndex = todoList.ZIndex,
+            Todos = todoList.TodoTasks.OrderBy(t => t.Id).Select(ToResponse).ToList()
+        };
 
-            return res;
-        }
+        private static TodoTaskResponse ToResponse(TodoTaskModel todo) => new()
+        {
+            Id = todo.Id,
+            Todo = todo.Todo,
+            IsCompleted = todo.IsCompleted
+        };
     }
 }

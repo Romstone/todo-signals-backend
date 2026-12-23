@@ -46,21 +46,35 @@ namespace TodoSignals_Backend.Controllers
             return StatusCode(StatusCodes.Status201Created, createdTodo);
         }
 
-        [HttpPatch("todo/{id}")]
-        public async Task<IActionResult> UpdateTodo([FromRoute] int id, [FromBody] AddTodoTaskModel addTodoTask)
+        [HttpPatch("{id:int}")]
+        public async Task<IActionResult> UpdateTodoList([FromRoute] int id, [FromBody] UpdateTodoListModel update)
         {
             var userId = await GetCurrentUserIdAsync();
             if (userId == null)
                 return AccountNotFound();
 
-            var res = await todoListRepository.UpdateTodoAsync(userId, id, addTodoTask);
-            if (!res)
+            var updatedList = await todoListRepository.UpdateTodoListAsync(userId, id, update);
+            if (updatedList == null)
                 return NotFound();
 
-            return Ok();
+            return Ok(updatedList);
         }
 
-        [HttpDelete("{id}")]
+        [HttpPatch("todo/{id:int}")]
+        public async Task<IActionResult> UpdateTodo([FromRoute] int id, [FromBody] UpdateTodoModel update)
+        {
+            var userId = await GetCurrentUserIdAsync();
+            if (userId == null)
+                return AccountNotFound();
+
+            var updatedTodo = await todoListRepository.UpdateTodoAsync(userId, id, update);
+            if (updatedTodo == null)
+                return NotFound();
+
+            return Ok(updatedTodo);
+        }
+
+        [HttpDelete("{id:int}")]
         public async Task<IActionResult> DeleteTodoList([FromRoute] int id)
         {
             var userId = await GetCurrentUserIdAsync();
