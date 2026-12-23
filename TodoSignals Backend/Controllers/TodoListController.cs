@@ -85,7 +85,21 @@ namespace TodoSignals_Backend.Controllers
             if (!res)
                 return NotFound();
 
-            return Ok();
+            return NoContent();
+        }
+
+        [HttpDelete("todo/{id:int}")]
+        public async Task<IActionResult> DeleteTodo([FromRoute] int id)
+        {
+            var userId = await GetCurrentUserIdAsync();
+            if (userId == null)
+                return AccountNotFound();
+
+            var deleted = await todoListRepository.DeleteTodoAsync(userId, id);
+            if (!deleted)
+                return NotFound();
+
+            return NoContent();
         }
 
         private async Task<string?> GetCurrentUserIdAsync()

@@ -102,7 +102,7 @@ namespace TodoSignals_Backend.Repositories
         public async Task<bool> DeleteTodoAsync(string userId, int id)
         {
             var todo = await context.TodoTasks.FirstOrDefaultAsync(t => t.Id == id && t.TodoList.UserId == userId);
-            if ( todo == null) return false;
+            if (todo == null) return false;
 
             context.TodoTasks.Remove(todo);
             await context.SaveChangesAsync();
