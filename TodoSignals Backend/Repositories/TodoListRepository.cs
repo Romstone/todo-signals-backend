@@ -23,32 +23,48 @@ namespace TodoSignals_Backend.Repositories
             return res;
         }
 
-        public async Task<bool> AddTodoListAsync(string userId, AddTodoListModel addTodoList)
+        public async Task<TodoListResponse> AddTodoListAsync(string userId, AddTodoListModel addTodoList)
         {
-            context.TodoLists.Add(new TodoListModel
+            var todoList = new TodoListModel
             {
                 Name = addTodoList.Name,
                 UserId = userId
-            });
+            };
 
+            context.TodoLists.Add(todoList);
             await context.SaveChangesAsync();
-            return true;
+
+            return new TodoListResponse
+            {
+                Id = todoList.Id,
+                Name = todoList.Name,
+                Todos = []
+            };
         }
 
-        public async Task<bool> AddTodoAsync(string userId, AddTodoTaskModel addTodoTask)
+        public async Task<TodoTaskResponse?> AddTodoAsync(string userId, AddTodoTaskModel addTodoTask)
         {
-            var todoList = await context.TodoLists.Include(tl => tl.TodoTasks)
-                .FirstOrDefaultAsync(tl => tl.Id == addTodoTask.TodoListId && tl.UserId == userId);
-            if (todoList == null) return false;
+            if (addTodoTask.TodoListId is not int todoListId) return null;
 
-            todoList.TodoTasks.Add(new TodoTaskModel
+            var ownsList = await context.TodoLists.AnyAsync(tl => tl.Id == todoListId && tl.UserId == userId);
+            if (!ownsList) return null;
+
+            var todo = new TodoTaskModel
             {
                 Todo = addTodoTask.Todo,
-                IsCompleted = false
-            });
+                IsCompleted = false,
+                TodoListId = todoListId
+            };
 
+            context.TodoTasks.Add(todo);
             await context.SaveChangesAsync();
-            return true;
+
+            return new TodoTaskResponse
+            {
+                Id = todo.Id,
+                Todo = todo.Todo,
+                IsCompleted = todo.IsCompleted
+            };
         }
 
         public async Task<bool> UpdateTodoAsync(string userId, int id, AddTodoTaskModel addTodoTask)

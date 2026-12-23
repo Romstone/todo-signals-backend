@@ -28,8 +28,8 @@ namespace TodoSignals_Backend.Controllers
             if (userId == null)
                 return AccountNotFound();
 
-            var res = await todoListRepository.AddTodoListAsync(userId, addTodoList);
-            return Ok(res);
+            var createdList = await todoListRepository.AddTodoListAsync(userId, addTodoList);
+            return StatusCode(StatusCodes.Status201Created, createdList);
         }
 
         [HttpPost("todo")]
@@ -39,11 +39,11 @@ namespace TodoSignals_Backend.Controllers
             if (userId == null)
                 return AccountNotFound();
 
-            var res = await todoListRepository.AddTodoAsync(userId, addTodoTask);
-            if (!res)
+            var createdTodo = await todoListRepository.AddTodoAsync(userId, addTodoTask);
+            if (createdTodo == null)
                 return NotFound();
 
-            return Ok(res);
+            return StatusCode(StatusCodes.Status201Created, createdTodo);
         }
 
         [HttpPatch("todo/{id}")]
