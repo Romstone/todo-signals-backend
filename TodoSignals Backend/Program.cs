@@ -8,6 +8,7 @@ using System.Text;
 using TodoSignals_Backend.Data;
 using TodoSignals_Backend.Models;
 using TodoSignals_Backend.Repositories;
+using TodoSignals_Backend.Validators;
 
 namespace TodoSignals_Backend
 {
@@ -23,7 +24,8 @@ namespace TodoSignals_Backend
                     builder.Configuration.GetConnectionString("TodoSignalsAPI")));
             builder.Services.AddIdentity<UserModel, IdentityRole>()
                 .AddEntityFrameworkStores<TodoSignalsContext>()
-                .AddDefaultTokenProviders();
+                .AddDefaultTokenProviders()
+                .AddPasswordValidator<NoWhitespacePasswordValidator>();
             builder.Services.AddAuthentication(option =>
             {
                 option.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -61,8 +63,11 @@ namespace TodoSignals_Backend
 
             builder.Services.Configure<IdentityOptions>(options =>
             {
-                options.Password.RequireNonAlphanumeric = false;
+                options.Password.RequiredLength = 8;
+                options.Password.RequireDigit = true;
+                options.Password.RequireLowercase = false;
                 options.Password.RequireUppercase = false;
+                options.Password.RequireNonAlphanumeric = false;
             });
 
             var app = builder.Build();
