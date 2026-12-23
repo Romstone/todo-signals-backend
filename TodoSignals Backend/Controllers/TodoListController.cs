@@ -8,32 +8,38 @@ namespace TodoSignals_Backend.Controllers
     [Authorize]
     [Route("api/[controller]")]
     [ApiController]
-    public class TodoListController(ITodoListRepository todoListRepository) : ControllerBase
+    public class TodoListController(ITodoListRepository todoListRepository, IUserRepository userRepository) : ControllerBase
     {
         [HttpGet("")]
         public async Task<IActionResult> GetTodoLists()
         {
-            var email = User.Identity?.Name;
-            var res = await todoListRepository.GetTodoListsAsync(email!);
+            var userId = await GetCurrentUserIdAsync();
+            if (userId == null)
+                return AccountNotFound();
+
+            var res = await todoListRepository.GetTodoListsAsync(userId);
             return Ok(res);
         }
 
         [HttpPost("")]
         public async Task<IActionResult> AddTodoList([FromBody] AddTodoListModel addTodoList)
         {
-            var email = User.Identity?.Name;
-            var res = await todoListRepository.AddTodoListAsync(email!, addTodoList);
-            if (!res)
-                return BadRequest();
+            var userId = await GetCurrentUserIdAsync();
+            if (userId == null)
+                return AccountNotFound();
 
+            var res = await todoListRepository.AddTodoListAsync(userId, addTodoList);
             return Ok(res);
         }
 
         [HttpPost("todo")]
         public async Task<IActionResult> AddTodo([FromBody] AddTodoTaskModel addTodoTask)
         {
-            var email = User.Identity?.Name;
-            var res = await todoListRepository.AddTodoAsync(email!, addTodoTask);
+            var userId = await GetCurrentUserIdAsync();
+            if (userId == null)
+                return AccountNotFound();
+
+            var res = await todoListRepository.AddTodoAsync(userId, addTodoTask);
             if (!res)
                 return NotFound();
 
@@ -43,8 +49,11 @@ namespace TodoSignals_Backend.Controllers
         [HttpPatch("todo/{id}")]
         public async Task<IActionResult> UpdateTodo([FromRoute] int id, [FromBody] AddTodoTaskModel addTodoTask)
         {
-            var email = User.Identity?.Name;
-            var res = await todoListRepository.UpdateTodoAsync(email!, id, addTodoTask);
+            var userId = await GetCurrentUserIdAsync();
+            if (userId == null)
+                return AccountNotFound();
+
+            var res = await todoListRepository.UpdateTodoAsync(userId, id, addTodoTask);
             if (!res)
                 return NotFound();
 
@@ -54,12 +63,24 @@ namespace TodoSignals_Backend.Controllers
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteTodoList([FromRoute] int id)
         {
-            var email = User.Identity?.Name;
-            var res = await todoListRepository.DeleteTodoListAsync(email!, id);
+            var userId = await GetCurrentUserIdAsync();
+            if (userId == null)
+                return AccountNotFound();
+
+            var res = await todoListRepository.DeleteTodoListAsync(userId, id);
             if (!res)
                 return NotFound();
 
             return Ok();
         }
+
+        private async Task<string?> GetCurrentUserIdAsync()
+        {
+            var email = User.Identity?.Name;
+            return email != null ? await userRepository.GetUserIdByEmail(email) : null;
+        }
+
+        private ObjectResult AccountNotFound() =>
+            Problem(statusCode: StatusCodes.Status401Unauthorized, title: "Your account no longer exists.");
     }
 }

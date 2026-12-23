@@ -4,11 +4,10 @@ using TodoSignals_Backend.Models;
 
 namespace TodoSignals_Backend.Repositories
 {
-    public class TodoListRepository(TodoSignalsContext context, IUserRepository userRepository) : ITodoListRepository
+    public class TodoListRepository(TodoSignalsContext context) : ITodoListRepository
     {
-        public async Task<List<TodoListResponse>> GetTodoListsAsync(string email)
+        public async Task<List<TodoListResponse>> GetTodoListsAsync(string userId)
         {
-            var userId = await userRepository.GetUserIdByEmail(email);
             List<TodoListModel> todoLists = await context.TodoLists.Where(tl => tl.UserId == userId).Include(tl => tl.TodoTasks).ToListAsync();
             List<TodoListResponse> res = new();
             foreach (var tl in todoLists)
@@ -24,25 +23,20 @@ namespace TodoSignals_Backend.Repositories
             return res;
         }
 
-        public async Task<bool> AddTodoListAsync(string email, AddTodoListModel addTodoList)
+        public async Task<bool> AddTodoListAsync(string userId, AddTodoListModel addTodoList)
         {
-            var userId = await userRepository.GetUserIdByEmail(email);
-            var user = await context.Users.Include(u => u.TodoLists).FirstOrDefaultAsync(u => u.Id == userId);
-            if (user == null) return false;
-
-            user!.TodoLists.Add(new TodoListModel
+            context.TodoLists.Add(new TodoListModel
             {
                 Name = addTodoList.Name,
-                TodoTasks = []
+                UserId = userId
             });
 
             await context.SaveChangesAsync();
             return true;
         }
 
-        public async Task<bool> AddTodoAsync(string email, AddTodoTaskModel addTodoTask)
+        public async Task<bool> AddTodoAsync(string userId, AddTodoTaskModel addTodoTask)
         {
-            var userId = await userRepository.GetUserIdByEmail(email);
             var todoList = await context.TodoLists.Include(tl => tl.TodoTasks)
                 .FirstOrDefaultAsync(tl => tl.Id == addTodoTask.TodoListId && tl.UserId == userId);
             if (todoList == null) return false;
@@ -57,9 +51,8 @@ namespace TodoSignals_Backend.Repositories
             return true;
         }
 
-        public async Task<bool> UpdateTodoAsync(string email, int id, AddTodoTaskModel addTodoTask)
+        public async Task<bool> UpdateTodoAsync(string userId, int id, AddTodoTaskModel addTodoTask)
         {
-            var userId = await userRepository.GetUserIdByEmail(email);
             var todo = await context.TodoTasks.FirstOrDefaultAsync(t => t.Id == id && t.TodoList.UserId == userId);
             if (todo == null) return false;
 
@@ -69,9 +62,8 @@ namespace TodoSignals_Backend.Repositories
             return true;
         }
 
-        public async Task<bool> DeleteTodoListAsync(string email, int id)
+        public async Task<bool> DeleteTodoListAsync(string userId, int id)
         {
-            var userId = await userRepository.GetUserIdByEmail(email);
             var todoList = await context.TodoLists.Include(tl => tl.TodoTasks)
                 .FirstOrDefaultAsync(tl => tl.Id == id && tl.UserId == userId);
             if (todoList == null) return false;
@@ -81,9 +73,8 @@ namespace TodoSignals_Backend.Repositories
             return true;
         }
 
-        public async Task<bool> DeleteTodoAsync(string email, int id)
+        public async Task<bool> DeleteTodoAsync(string userId, int id)
         {
-            var userId = await userRepository.GetUserIdByEmail(email);
             var todo = await context.TodoTasks.FirstOrDefaultAsync(t => t.Id == id && t.TodoList.UserId == userId);
             if ( todo == null) return false;
 

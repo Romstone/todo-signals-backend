@@ -4,11 +4,11 @@ namespace TodoSignals_Backend.Repositories
 {
     public interface ITodoListRepository
     {
-        Task<List<TodoListResponse>> GetTodoListsAsync(string email);
-        Task<bool> AddTodoAsync(string email, AddTodoTaskModel todo);
-        Task<bool> AddTodoListAsync(string email, AddTodoListModel todoList);
-        Task<bool> UpdateTodoAsync(string email, int id, AddTodoTaskModel addTodoTask);
-        Task<bool> DeleteTodoListAsync(string email, int id);
-        Task<bool> DeleteTodoAsync(string email, int id);
+        Task<List<TodoListResponse>> GetTodoListsAsync(string userId);
+        Task<bool> AddTodoAsync(string userId, AddTodoTaskModel todo);
+        Task<bool> AddTodoListAsync(string userId, AddTodoListModel todoList);
+        Task<bool> UpdateTodoAsync(string userId, int id, AddTodoTaskModel addTodoTask);
+        Task<bool> DeleteTodoListAsync(string userId, int id);
+        Task<bool> DeleteTodoAsync(string userId, int id);
     }
 }
